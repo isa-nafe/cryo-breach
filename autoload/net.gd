@@ -127,7 +127,11 @@ func _on_peer_disconnected(peer_id: int) -> void:
 		return
 	if GameState.phase == GameState.Phase.LOBBY:
 		players.erase(peer_id)
+		_loaded_peers.erase(peer_id)
 		_rpc_set_players.rpc(players)
+		# Someone left while the match was loading: do not wait for them.
+		if not _loaded_peers.is_empty() and _loaded_peers.size() >= players.size():
+			all_peers_loaded.emit()
 	else:
 		peer_left.emit(peer_id)
 

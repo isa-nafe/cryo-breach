@@ -21,6 +21,7 @@ var crew_kills: int = 0
 var status: String = "Match running"
 
 var _client_overview: OverviewCamera
+var _spectator: Spectator = null
 var _client_label: Label
 
 @onready var _players: Node3D = $Players
@@ -75,7 +76,7 @@ func _host_start() -> void:
 		var marker := spawn_points[index % spawn_points.size()] as Marker3D
 		var player := _add_player({"peer_id": peer_id, "position": marker.global_position})
 		TestKit.give(player)
-		player.died.connect(_on_player_died)
+		player.fate_changed.connect(_host_on_fate_changed)
 		if peer_id == multiplayer.get_unique_id():
 			host_player = player
 		index += 1
@@ -83,6 +84,8 @@ func _host_start() -> void:
 	var bay := bay_zone.global_position
 	TestKit.scatter(get_tree(), Vector3(bay.x, 0.0, bay.z))
 	_add_huds(host_player)
+	_watch_local(host_player)
+	Net.peer_left.connect(_on_peer_left)
 	GameState.loot_deck.setup(load("res://data/loot_table.tres") as LootTable, 1)
 	_place_power_cell()
 	GameState.match_ended.connect(_on_match_ended)
@@ -118,12 +121,9 @@ func _on_player_spawned(node: Node) -> void:
 	if player == null or not player.is_local():
 		return
 	_client_overview.set_active(false)
-	var player_name := Net.get_player_name(multiplayer.get_unique_id())
-	_client_label.text = (
-		"Connected as %s. You can walk and look around; " % player_name
-		+ "doors, pickups and aliens are shared in the next update (M3.4)."
-	)
+	_client_label.text = ""
 	_add_huds.call_deferred(player)
+	_watch_local(player)
 
 
 ## What a player who is not the host sees until their character arrives: the
@@ -195,14 +195,67 @@ func _on_alien_died(_alien: Alien, _killer: Node) -> void:
 	crew_kills += 1
 
 
-func _on_player_died() -> void:
-	# Until M3.5 the match ends when nobody is left alive.
+## Every machine: when this machine's own character stops walking the ship,
+## its player starts watching the others.
+func _watch_local(player: PlayerCharacter) -> void:
+	player.fate_changed.connect(_on_local_fate_changed)
+
+
+func _on_local_fate_changed() -> void:
+	# A short pause first, so a death reads before the view changes.
 	await get_tree().create_timer(Config.tuning.death_end_delay).timeout
-	if GameState.get_awake_players().is_empty():
-		GameState.end_match(&"died")
+	if GameState.phase == GameState.Phase.ENDED or _spectator != null:
+		return
+	_spectator = Spectator.new()
+	var bay_zone: Zone = _ship.room_zones[&"cryo_bay"]
+	_spectator.setup(Vector3(bay_zone.global_position.x, 0.0, bay_zone.global_position.z))
+	add_child(_spectator)
 
 
+## Host only: the match ends when nobody is left awake aboard (GDD).
+func _host_on_fate_changed() -> void:
+	await get_tree().create_timer(Config.tuning.death_end_delay).timeout
+	if GameState.phase == GameState.Phase.PLAYING and GameState.get_awake_players().is_empty():
+		GameState.end_match(&"nobody_awake")
+
+
+## Host only: a player dropped out mid-match. Their character stays where it
+## is (it can still be hurt) and dies when the grace time runs out.
+## Reconnecting is not built yet (docs/later.md).
+func _on_peer_left(peer_id: int) -> void:
+	var player := GameState.get_player_by_peer(peer_id)
+	if player == null or not player.is_awake():
+		return
+	await get_tree().create_timer(Config.tuning.disconnect_grace_seconds).timeout
+	if is_instance_valid(player) and player.is_awake() and GameState.phase == GameState.Phase.PLAYING:
+		player.wounds.kill()
+
+
+## Host only: shows the end screen here and sends the result to everyone.
 func _on_match_ended(reason: StringName) -> void:
+	var results: Array = []
+	for peer_id: int in Net.players:
+		var player := GameState.get_player_by_peer(peer_id)
+		var fate: int = player.fate if player != null else PlayerCharacter.Fate.DEAD
+		results.append({"peer_id": peer_id, "name": Net.get_player_name(peer_id), "fate": fate})
+	if Net.is_networked():
+		_rpc_match_ended.rpc(reason, results, GameState.clock, crew_kills)
+	_show_end_screen(reason, results)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_match_ended(reason: StringName, results: Array, clock_value: float, kills: int) -> void:
+	crew_kills = kills
+	GameState.clock = clock_value
+	GameState.end_match(reason)
+	_show_end_screen(reason, results)
+
+
+func _show_end_screen(reason: StringName, results: Array) -> void:
+	var local_fate := PlayerCharacter.Fate.AWAKE
+	for entry: Dictionary in results:
+		if int(entry["peer_id"]) == multiplayer.get_unique_id():
+			local_fate = int(entry["fate"]) as PlayerCharacter.Fate
 	var screen := END_SCREEN_SCENE.instantiate()
 	add_child(screen)
-	screen.show_result(reason, GameState.get_clock_text(), crew_kills)
+	screen.show_result(reason, local_fate, GameState.get_clock_text(), crew_kills, results)

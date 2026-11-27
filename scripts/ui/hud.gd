@@ -46,7 +46,7 @@ func _process(_delta: float) -> void:
 func _update_prompt() -> void:
 	_prompt.text = ""
 	_hold_bar.visible = false
-	if _player == null or _player.is_dead:
+	if _player == null or not _player.is_awake():
 		return
 	var pod := _player.seated_pod
 	if pod != null:

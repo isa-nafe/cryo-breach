@@ -1,8 +1,8 @@
 extends Node
 ## The state of the current match, available everywhere as `GameState`.
 ##
-## The host advances the clock and decides when the match ends. Phase 3
-## sends the clock and the end of the match to clients.
+## The host advances the clock and decides when the match ends. Clients run
+## their own clock and the host corrects it every `clock_sync_interval`.
 
 ## Emitted when the match begins.
 signal match_started
@@ -31,12 +31,20 @@ var loot_deck := LootDeck.new()
 var ship_state := ShipState.new()
 
 var _marks_done: Dictionary = {}
+var _clock_sync_timer := 0.0
 
 
 func _physics_process(delta: float) -> void:
-	if phase != Phase.PLAYING or not multiplayer.is_server():
+	if phase != Phase.PLAYING:
 		return
 	clock += delta
+	if not multiplayer.is_server():
+		return
+	_clock_sync_timer += delta
+	if _clock_sync_timer >= Config.tuning.clock_sync_interval:
+		_clock_sync_timer = 0.0
+		if Net.is_networked():
+			_rpc_clock.rpc(clock)
 	for mark: StringName in _get_marks():
 		if clock >= _get_marks()[mark] and not _marks_done.has(mark):
 			_marks_done[mark] = true
@@ -53,6 +61,7 @@ func reset() -> void:
 	zones.clear()
 	players.clear()
 	_marks_done.clear()
+	_clock_sync_timer = 0.0
 	loot_deck = LootDeck.new()
 	ship_state = ShipState.new()
 
@@ -62,7 +71,7 @@ func start_match() -> void:
 	match_started.emit()
 
 
-## Ends the match. Host only.
+## Ends the match. The host decides; clients call it when the host tells them.
 func end_match(reason: StringName) -> void:
 	if phase == Phase.ENDED:
 		return
@@ -85,6 +94,11 @@ func get_player_by_peer(peer_id: int) -> PlayerCharacter:
 		if is_instance_valid(player) and player.peer_id == peer_id:
 			return player
 	return null
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _rpc_clock(value: float) -> void:
+	clock = value
 
 
 ## True once the grace period is over (encounters and events may happen).

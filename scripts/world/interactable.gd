@@ -81,7 +81,7 @@ func _rpc_use_item(hand: int) -> void:
 ## Host only: checks the request and applies it.
 func _host_use_item(player: PlayerCharacter, hand: int) -> void:
 	var stack := player.inventory.hands[hand]
-	if stack == null or player.is_dead or not _is_in_reach(player):
+	if stack == null or not player.is_awake() or not _is_in_reach(player):
 		return
 	if get_item_prompt(player, stack.data).is_empty():
 		return
@@ -113,7 +113,7 @@ func _rpc_interact() -> void:
 
 ## Host only: checks the request and applies it.
 func _host_interact(player: PlayerCharacter) -> void:
-	if player.is_dead or not can_interact(player) or not _is_in_reach(player):
+	if not player.is_awake() or not can_interact(player) or not _is_in_reach(player):
 		return
 	if noise > 0.0:
 		player.emit_noise(noise)

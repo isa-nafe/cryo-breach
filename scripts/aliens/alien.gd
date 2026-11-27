@@ -98,7 +98,7 @@ func _handle_doors() -> void:
 
 
 func _update_target(delta: float) -> void:
-	if target != null and (not is_instance_valid(target) or target.is_dead):
+	if target != null and (not is_instance_valid(target) or not target.is_awake()):
 		target = null
 		state = State.IDLE
 	var seen := _find_visible_player()
@@ -121,7 +121,7 @@ func _find_visible_player() -> PlayerCharacter:
 	var best_distance := INF
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var player := node as PlayerCharacter
-		if player == null or player.is_dead or not _can_see(player):
+		if player == null or not player.is_awake() or not _can_see(player):
 			continue
 		var distance := global_position.distance_to(player.global_position)
 		if distance < best_distance:

@@ -205,3 +205,13 @@ extends Resource
 @export var shot_effect_energy: float = 3.0
 ## Reach of the muzzle flash shown for other players' shots, in metres.
 @export var shot_effect_range: float = 6.0
+## Seconds between the host's clock messages to clients.
+@export var clock_sync_interval: float = 1.0
+## Seconds a disconnected player's character stays before it dies (GDD "Disconnecting").
+@export var disconnect_grace_seconds: float = 300.0
+## Height above the floor of the view shown when nobody is left awake, in metres.
+@export var spectator_free_height: float = 3.0
+## How far from the Cryo Bay's middle that view stands, in metres.
+@export var spectator_free_back: float = 8.0
+## Distance of the "Watching ..." text from the top of the screen, in pixels.
+@export var spectator_label_offset: float = 60.0

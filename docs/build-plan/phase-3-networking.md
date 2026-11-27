@@ -639,6 +639,29 @@ the host.
 
 `disconnect_grace_seconds` 300.0, `clock_sync_interval` 1.0.
 
+### What was built (and where it differs from the plan above)
+
+- Clock: `GameState` sends `_rpc_clock` every `clock_sync_interval`; clients
+  count on their own in between.
+- `PlayerCharacter.Fate` (`AWAKE`, `DEAD`, `SLEEPING`, `ESCAPED`) with a
+  `fate_changed` signal; `is_awake()` uses it. Deaths and escapes are public
+  RPCs. An escaped character is hidden and its collision switched off.
+- A launched pod calls `occupant.host_escape()`; it no longer ends the match.
+  The host ends the match with `nobody_awake` once nobody is awake (after
+  `death_end_delay`), or at the jump as before.
+- End of match: the host sends `_rpc_match_ended(reason, results, clock,
+  kills)` from `match.gd`. The end screen title follows the local player's
+  fate ("You escaped", "You died", else the reason) and lists every player's
+  fate.
+- `Spectator` (`scripts/ui/spectator.gd`): the local player watches through
+  another awake player's camera (their body is hidden meanwhile); left mouse
+  cycles; with nobody awake it shows a fixed view of the Cryo Bay.
+- Disconnects: `Net.peer_left` starts a `disconnect_grace_seconds` timer; when
+  it runs out the character dies (`PlayerWounds.kill()`). Messages and
+  private state are no longer sent to a peer that has left. A peer leaving
+  while the match loads no longer leaves the host waiting.
+- **Reconnecting is deferred**, see `docs/later.md`.
+
 ### Owner checks
 
 - Both clocks stay within a second of each other for 10 minutes.

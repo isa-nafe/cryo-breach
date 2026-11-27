@@ -92,6 +92,15 @@ func remove_one_serious() -> bool:
 	return true
 
 
+## Host only: kills outright (a disconnected player whose time ran out).
+func kill() -> void:
+	if is_dead:
+		return
+	is_dead = true
+	changed.emit()
+	died.emit()
+
+
 ## True if an undressed serious wound has this effect.
 func has_effect(effect: Effect) -> bool:
 	for i in serious_effects.size():

@@ -2,8 +2,8 @@ class_name EscapePod
 extends Interactable
 ## One escape pod (GDD "Escape pods"). Hold E to climb in. Once seated:
 ## tap E to climb out, hold E to start the launch, hold E again during the
-## countdown to abort it. Phase 2 has one seat per pod and ends the match
-## when a pod launches; M5.3 adds two seats and the full rules.
+## countdown to abort it. One seat per pod for now; whoever is in it when it
+## launches has escaped. M5.3 adds two seats and the full rules.
 
 const LOCKED_COLOR := Color(0.8, 0.2, 0.2)
 const UNLOCKED_COLOR := Color(0.2, 0.8, 0.35)
@@ -171,8 +171,8 @@ func _launch() -> void:
 	launching = false
 	launched = true
 	_host_broadcast()
-	# Phase 2: one launched pod ends the match. M5.3 makes occupants "escaped".
-	GameState.end_match(&"escaped")
+	if occupant != null:
+		occupant.host_escape()
 
 
 func _set_light(unlocked: bool) -> void:

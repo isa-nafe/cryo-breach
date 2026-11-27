@@ -12,6 +12,11 @@ signal made_noise(amount: float)
 signal died
 ## Emitted when something wants to tell this player a short text.
 signal message_shown(text: String)
+## Emitted on every machine when `fate` changes (died, escaped...).
+signal fate_changed
+
+## What has become of the character. Only AWAKE characters walk the ship.
+enum Fate { AWAKE, DEAD, SLEEPING, ESCAPED }
 
 ## The node that provides this character's InputState.
 @export var input_source_path: NodePath = ^"PlayerInput"
@@ -25,6 +30,8 @@ var current_zone: Zone = null
 var is_crouching := false
 var is_sprinting := false
 var is_dead := false
+## What has become of the character; public, the same on every machine.
+var fate: Fate = Fate.AWAKE
 ## The escape pod this character is sitting in, or null.
 var seated_pod: EscapePod = null
 
@@ -93,6 +100,8 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if fate == Fate.ESCAPED:
+		return
 	if is_local():
 		_local_step(delta)
 	else:
@@ -165,10 +174,27 @@ func exit_zone(zone: Zone) -> void:
 		current_zone = _zones.back()
 
 
-## True while the character is walking around the ship (not dead).
-## Sleeping and escaped states are added in Phase 5.
+## True while the character is walking around the ship (not dead, asleep
+## or escaped).
 func is_awake() -> bool:
-	return not is_dead
+	return fate == Fate.AWAKE
+
+
+## Shows or hides this character's body (hidden while someone watches
+## through its eyes).
+func set_body_visible(shown: bool) -> void:
+	_body_mesh.visible = shown
+	_visor.visible = shown
+
+
+## Host only: this character got away in an escape pod. It leaves the ship
+## and its player watches the others.
+func host_escape() -> void:
+	if fate != Fate.AWAKE:
+		return
+	_apply_escaped()
+	if Net.is_networked():
+		_rpc_escaped.rpc()
 
 
 ## Shows a short message on this player's HUD. The host's call reaches the
@@ -176,7 +202,7 @@ func is_awake() -> bool:
 func show_message(text: String) -> void:
 	if is_local():
 		message_shown.emit(text)
-	elif multiplayer.is_server():
+	elif multiplayer.is_server() and _owner_connected():
 		_rpc_message.rpc_id(peer_id, text)
 
 
@@ -186,7 +212,7 @@ func host_place(at: Vector3, pod: EscapePod) -> void:
 	global_position = at
 	velocity = Vector3.ZERO
 	seated_pod = pod
-	if not is_local() and Net.is_networked():
+	if not is_local() and Net.is_networked() and _owner_connected():
 		_rpc_place.rpc_id(peer_id, at, pod.get_path() if pod != null else NodePath())
 
 
@@ -240,13 +266,33 @@ func _apply_death() -> void:
 	# Drop the camera to the floor so death reads clearly.
 	var fall := create_tween()
 	fall.tween_property(head, "position:y", _tuning.dead_eye_height, 0.6)
+	fate = Fate.DEAD
 	died.emit()
+	fate_changed.emit()
+
+
+func _apply_escaped() -> void:
+	fate = Fate.ESCAPED
+	seated_pod = null
+	velocity = Vector3.ZERO
+	visible = false
+	_collision.set_deferred("disabled", true)
+	input_source.enabled = false
+	input_source.state.release_all()
+	fate_changed.emit()
+
+
+## True when the player who controls this character is still connected.
+func _owner_connected() -> bool:
+	return peer_id in multiplayer.get_peers()
 
 
 ## Host only: sends the owner a full copy of their wounds and inventory. Other
 ## players never see them (design rule: nobody else sees your wounds or items).
 func _host_send_private_state() -> void:
 	if is_local() or not _state_requested or not Net.is_networked():
+		return
+	if not _owner_connected():
 		return
 	_rpc_private_state.rpc_id(peer_id, wounds.to_dict(), inventory.to_dict())
 
@@ -280,6 +326,11 @@ func _rpc_message(text: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _rpc_died() -> void:
 	_apply_death()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_escaped() -> void:
+	_apply_escaped()
 
 
 @rpc("authority", "call_remote", "unreliable")

@@ -127,7 +127,7 @@ func drop_stack(stack: ItemStack) -> void:
 
 
 func _host_drop(hand: int) -> void:
-	if _player.is_dead or not _is_hand(hand):
+	if not _player.is_awake() or not _is_hand(hand):
 		return
 	var stack := _inventory.take_from_hand(hand)
 	if stack:
@@ -135,7 +135,7 @@ func _host_drop(hand: int) -> void:
 
 
 func _host_use_on_self(hand: int) -> void:
-	if _player.is_dead or not _is_hand(hand):
+	if not _player.is_awake() or not _is_hand(hand):
 		return
 	var stack := _inventory.hands[hand]
 	if stack == null:
@@ -153,7 +153,7 @@ func _host_use_on_self(hand: int) -> void:
 
 
 func _host_reload(hand: int) -> void:
-	if _player.is_dead or not _is_hand(hand) or _find_reloadable_hand() != hand:
+	if not _player.is_awake() or not _is_hand(hand) or _find_reloadable_hand() != hand:
 		return
 	var stack := _inventory.hands[hand]
 	stack.charges = stack.data.weapon.capacity
@@ -162,18 +162,18 @@ func _host_reload(hand: int) -> void:
 
 
 func _host_swap_hand_slot(hand: int, slot: int) -> void:
-	if _player.is_dead or not _is_hand(hand) or slot < 0 or slot >= _inventory.slots.size():
+	if not _player.is_awake() or not _is_hand(hand) or slot < 0 or slot >= _inventory.slots.size():
 		return
 	_inventory.swap_hand_slot(hand, slot)
 
 
 func _host_swap_hands() -> void:
-	if not _player.is_dead:
+	if _player.is_awake():
 		_inventory.swap_hands()
 
 
 func _host_fire(hand: int, origin: Vector3, directions: PackedVector3Array) -> void:
-	if _player.is_dead or not _is_hand(hand):
+	if not _player.is_awake() or not _is_hand(hand):
 		return
 	var stack := _inventory.hands[hand]
 	var weapon := _views[hand] as HitscanWeapon
