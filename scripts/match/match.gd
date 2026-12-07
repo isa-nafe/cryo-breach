@@ -11,17 +11,26 @@ const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
 const DEBUG_HUD_SCENE := preload("res://scenes/ui/debug_hud.tscn")
 
 ## The scenes aliens are made from, by alien id.
-const ALIEN_SCENES := {&"crawler": preload("res://scenes/aliens/crawler.tscn")}
+const ALIEN_SCENES := {
+	&"larva": preload("res://scenes/aliens/larva.tscn"),
+	&"crawler": preload("res://scenes/aliens/crawler.tscn"),
+	&"adult": preload("res://scenes/aliens/adult.tscn"),
+	&"breeder": preload("res://scenes/aliens/breeder.tscn"),
+	&"queen": preload("res://scenes/aliens/queen.tscn"),
+}
 const END_SCREEN_SCENE := preload("res://scenes/ui/end_screen.tscn")
 
 ## Aliens the crew has killed this match.
 var crew_kills: int = 0
+## Peer id -> aliens that player killed.
+var kills_by_peer: Dictionary = {}
 
 ## What the match is doing, shown on the debug overlay.
 var status: String = "Match running"
 
 var _client_overview: OverviewCamera
 var _spectator: Spectator = null
+var _director: NoiseDirector
 var _client_label: Label
 
 @onready var _players: Node3D = $Players
@@ -89,9 +98,9 @@ func _host_start() -> void:
 	GameState.loot_deck.setup(load("res://data/loot_table.tres") as LootTable, 1)
 	_place_power_cell()
 	GameState.match_ended.connect(_on_match_ended)
-	var director := TimerDirector.new()
-	director.setup(spawn_alien)
-	add_child(director)
+	_director = NoiseDirector.new()
+	_director.setup(Net.players.size(), spawn_alien_at_vent)
+	add_child(_director)
 	GameState.start_match()
 	if Net.is_networked():
 		_rpc_start_match.rpc()
@@ -169,7 +178,49 @@ func spawn_alien(alien_id: StringName, at: Vector3) -> Alien:
 			_aliens.add_child(alien)
 	if alien != null:
 		alien.died.connect(_on_alien_died)
+		alien.fled.connect(_on_alien_fled)
 	return alien
+
+
+## Host only: an encounter pulled `alien_id` for `zone`. It climbs out of that
+## zone's vent, or a neighbour's if that one is sealed. Returns false if every
+## vent within two steps is sealed (the pull then counts as a Blank).
+func spawn_alien_at_vent(alien_id: StringName, zone: Zone) -> bool:
+	var data := Config.get_alien(alien_id)
+	var breaker := data != null and data.weld_break_seconds >= 0.0
+	var vent := _find_vent(zone, breaker)
+	if vent == null:
+		return false
+	_climb_out(alien_id, vent, zone)
+	return true
+
+
+## The vent of the zone, else of its neighbours, else of their neighbours,
+## that an alien may use.
+func _find_vent(zone: Zone, breaker: bool) -> Vent:
+	var rings: Array[Array] = [[zone], zone.neighbours]
+	var far: Array[Zone] = []
+	for near: Zone in zone.neighbours:
+		far.append_array(near.neighbours)
+	rings.append(far)
+	for ring: Array in rings:
+		for candidate: Zone in ring:
+			var vent := candidate.vent
+			if vent != null and (breaker or not vent.is_sealed):
+				return vent
+	return null
+
+
+## A sealed vent holds a Breeder or Queen for a while; then the alien appears.
+func _climb_out(alien_id: StringName, vent: Vent, zone: Zone) -> void:
+	if vent.is_sealed:
+		vent.rattle()
+		await get_tree().create_timer(Config.tuning.vent_break_seconds).timeout
+		vent.set_sealed(false)
+	vent.rattle()
+	var alien := spawn_alien(alien_id, vent.global_position + Vector3.UP * 0.1)
+	if alien != null:
+		alien.go_to_zone(zone)
 
 
 ## Builds an alien from spawn data. Runs on every machine (the spawn function).
@@ -191,8 +242,16 @@ func _make_pickup(data: Dictionary) -> Node:
 	return pickup
 
 
-func _on_alien_died(_alien: Alien, _killer: Node) -> void:
+func _on_alien_died(_alien: Alien, killer: Node) -> void:
 	crew_kills += 1
+	var player := killer as PlayerCharacter
+	if player != null:
+		kills_by_peer[player.peer_id] = int(kills_by_peer.get(player.peer_id, 0)) + 1
+
+
+## An alien escaped into a vent: its token goes back into the pool.
+func _on_alien_fled(alien: Alien) -> void:
+	_director.pool.return_alien(alien.data.id)
 
 
 ## Every machine: when this machine's own character stops walking the ship,
@@ -237,7 +296,12 @@ func _on_match_ended(reason: StringName) -> void:
 	for peer_id: int in Net.players:
 		var player := GameState.get_player_by_peer(peer_id)
 		var fate: int = player.fate if player != null else PlayerCharacter.Fate.DEAD
-		results.append({"peer_id": peer_id, "name": Net.get_player_name(peer_id), "fate": fate})
+		results.append({
+			"peer_id": peer_id,
+			"name": Net.get_player_name(peer_id),
+			"fate": fate,
+			"kills": int(kills_by_peer.get(peer_id, 0)),
+		})
 	if Net.is_networked():
 		_rpc_match_ended.rpc(reason, results, GameState.clock, crew_kills)
 	_show_end_screen(reason, results)

@@ -12,6 +12,8 @@ var tuning: Tuning
 var room_types: Dictionary = {}
 ## Item id -> ItemData.
 var items: Dictionary = {}
+## Alien id -> AlienData.
+var aliens: Dictionary = {}
 
 
 func _enter_tree() -> void:
@@ -21,6 +23,7 @@ func _enter_tree() -> void:
 		tuning = Tuning.new()
 	room_types = load_by_id("res://data/rooms")
 	items = load_by_id("res://data/items")
+	aliens = load_by_id("res://data/aliens")
 	InputSetup.ensure_default_actions()
 
 
@@ -42,3 +45,7 @@ func get_room_type(id: StringName) -> RoomType:
 
 func get_item(id: StringName) -> ItemData:
 	return items.get(id) as ItemData
+
+
+func get_alien(id: StringName) -> AlienData:
+	return aliens.get(id) as AlienData

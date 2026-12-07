@@ -30,6 +30,8 @@ const FURNISHING_MARGIN := 0.3
 ## middle, and along the piece as a fraction of its length.
 const LINK_SPOT_SIDEWAYS := 0.5
 const LINK_SPOT_ALONG := 0.25
+## How far a room's vent stands from its corner, toward the middle.
+const VENT_CORNER_MARGIN := 1.2
 
 ## The ship's sizes.
 @export var layout: ShipLayout
@@ -109,6 +111,8 @@ func _build_room(slot: Dictionary, type: RoomType, door_walls: Array) -> void:
 	zone.room_type = type
 	room_zones[slot.id] = zone
 	_place_room_spots(slot, room, polygon, type.search_spots, door_walls)
+	var vent_at := _get_vent_spot(polygon, door_walls)
+	zone.vent = _add_vent(room, "Vent_%s" % slot.id, Vector3(vent_at.x, 0.0, vent_at.y))
 	var light_at := Vector3(0.0, layout.room_height - 0.4, 0.0)
 	var light_range := RoomGeometry.get_radius(polygon) * 1.6
 	_add_light(room, light_at, light_range, type.light_color)
@@ -247,6 +251,8 @@ func _build_link(link: Dictionary, number: int) -> void:
 	var long_piece := link_node.get_child(longest) as Node3D
 	var spot_at := Vector3(LINK_SPOT_SIDEWAYS, 0.0, longest_length * LINK_SPOT_ALONG)
 	_add_spot(long_piece, "Search_%s" % link_node.name, spot_at)
+	var vent_at := Vector3(-LINK_SPOT_SIDEWAYS, 0.0, longest_length * (1.0 - LINK_SPOT_ALONG))
+	zone.vent = _add_vent(long_piece, "Vent_%s" % link_node.name, vent_at)
 	var light_at := Vector3(0.0, height - 0.3, longest_length * 0.5)
 	_add_light(long_piece, light_at, maxf(longest_length * 1.5, 4.0), Color(0.6, 0.7, 0.85))
 
@@ -388,6 +394,28 @@ func _place_room_spots(
 		var spot_at := RoomGeometry.wall_middle(polygon, k)
 		spot_at -= RoomGeometry.wall_normal(polygon, k) * SPOT_WALL_MARGIN
 		_add_spot(room, "Search_%s_%d" % [slot.id, i], Vector3(spot_at.x, 0.0, spot_at.y))
+
+
+## The room corner farthest from every doorway, pulled in from the walls.
+func _get_vent_spot(polygon: PackedVector2Array, door_walls: Array) -> Vector2:
+	var best := polygon[0]
+	var best_score := -1.0
+	for corner: Vector2 in polygon:
+		var score := INF
+		for k: int in door_walls:
+			score = minf(score, corner.distance_to(RoomGeometry.wall_middle(polygon, k)))
+		if score > best_score:
+			best = corner
+			best_score = score
+	return best.move_toward(Vector2.ZERO, VENT_CORNER_MARGIN)
+
+
+func _add_vent(parent: Node3D, vent_name: String, at: Vector3) -> Vent:
+	var vent := Vent.new()
+	vent.name = vent_name
+	vent.position = at
+	parent.add_child(vent)
+	return vent
 
 
 func _add_spot(parent: Node3D, spot_name: String, at: Vector3) -> void:

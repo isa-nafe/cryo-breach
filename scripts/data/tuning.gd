@@ -179,10 +179,6 @@ extends Resource
 @export var pod_exit_distance: float = 1.5
 ## Seconds between the death and the end screen.
 @export var death_end_delay: float = 1.0
-## Phase 2 only: seconds between Crawler spawns after the grace period.
-@export var slice_spawn_interval: float = 60.0
-## Phase 2 only: most Crawlers alive at once.
-@export var slice_max_aliens: int = 2
 
 @export_group("Network")
 ## The port a host listens on and a client connects to (UDP).
@@ -215,3 +211,39 @@ extends Resource
 @export var spectator_free_back: float = 8.0
 ## Distance of the "Watching ..." text from the top of the screen, in pixels.
 @export var spectator_label_offset: float = 60.0
+
+@export_group("Encounters")
+## Seconds between the noise rolls of every zone with a player in it.
+@export var encounter_roll_interval: float = 30.0
+## Chance of an encounter per point of noise, at each roll (0.04 = 4%).
+@export var encounter_chance_per_noise: float = 0.04
+## The noise a zone drops to after an alien was pulled for it.
+@export var noise_after_encounter: float = 3.0
+## What a Blank pull does to the zone's noise: it is multiplied by this.
+@export var blank_noise_multiplier: float = 0.5
+## Seconds before the same zone can trigger another encounter.
+@export var encounter_zone_cooldown: float = 45.0
+## Seconds before any zone can trigger another encounter.
+@export var encounter_ship_cooldown: float = 20.0
+## The most active aliens allowed is the awake players, but never fewer than this.
+@export var active_alien_minimum_cap: int = 2
+## Seconds an alien takes to crawl through a vent to a neighbouring zone.
+@export var vent_travel_seconds: float = 5.0
+## Seconds a Breeder or Queen takes to break through a welded vent.
+@export var vent_break_seconds: float = 10.0
+## How close to a vent an alien must be to use it, in metres.
+@export var vent_use_distance: float = 1.0
+## Length of the rattle sound a vent makes.
+@export var vent_rattle_seconds: float = 0.4
+## Seconds between an idle alien choosing a new goal.
+@export var alien_think_interval: float = 2.0
+## Chance per think that an idle alien in a quiet ship wanders through a vent.
+@export var alien_wander_chance: float = 0.2
+## Alien pool tokens for 3, 4, 5 and 6 players (GDD "Starting pool by player count").
+@export var pool_larva: PackedInt32Array = PackedInt32Array(3, 4, 4, 5)
+@export var pool_crawler: PackedInt32Array = PackedInt32Array(3, 4, 4, 5)
+@export var pool_adult: PackedInt32Array = PackedInt32Array(3, 3, 4, 4)
+@export var pool_breeder: PackedInt32Array = PackedInt32Array(1, 1, 2, 2)
+@export var pool_queen: PackedInt32Array = PackedInt32Array(1, 1, 1, 1)
+## Debug key F9: noise added to your zone.
+@export var debug_noise_amount: float = 5.0

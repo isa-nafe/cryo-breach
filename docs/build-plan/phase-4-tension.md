@@ -256,6 +256,30 @@ encounter here.
 | `pool_breeder` | `PackedInt32Array(1, 1, 2, 2)` | |
 | `pool_queen` | `PackedInt32Array(1, 1, 1, 1)` | |
 
+### What was built (and where it differs from the plan above)
+
+- `AlienPool`, `NoiseDirector` (child of `Match`, group `noise_director`) and
+  `Vent` as planned. `TimerDirector` and the `slice_*` tuning are deleted.
+- The Blank halves the meter, which is what the design doc says, so D6 needed
+  no change.
+- A vent is placed in the room corner farthest from every doorway, and on the
+  longest piece of every corridor (`Vent_<slot>` / `Vent_Link_<a>_<b>`).
+- `match.spawn_alien_at_vent(id, zone)` returns false when every vent within
+  two steps is sealed; the director then puts the token back and treats the
+  pull as a Blank. Breeders and Queens break a sealed vent in `vent_break_seconds`
+  (10 s, the design doc's vent rule; their door-weld times stay in `AlienData`).
+- All five alien types have a `.tres` and a scene (same `Alien` class). Until
+  M4.2 they all act like the Crawler (the Adult is blind and only investigates
+  noise).
+- `Alien` now knows its zone, thinks every `alien_think_interval` (go to the
+  loudest zone within two steps, or wander through a vent), crawls through a
+  vent when a door blocks it (hidden for `vent_travel_seconds`), and has
+  `flee()`. Nothing calls `flee()` yet; M4.2 does.
+- Kills are counted per player and shown on the end screen.
+- Debug overlay (host): pool counts, active aliens, cooldowns. F9 adds noise
+  here, F10 forces an encounter here.
+- Fire (`Zone.is_on_fire`) exists but nothing sets it until M4.3.
+
 ### Owner checks
 
 - Nothing appears before 1:30 however loud you are.

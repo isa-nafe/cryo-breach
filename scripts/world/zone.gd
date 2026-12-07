@@ -29,6 +29,10 @@ var slot_id: StringName = &""
 var room_type: RoomType = null
 ## The door between this room and the corridor (null for corridor segments).
 var door: Door = null
+## The air vent aliens use in this zone.
+var vent: Vent = null
+## True while this zone burns (set by the hazard system in M4.3).
+var is_on_fire := false
 ## Zones reachable through one door or along the corridor (and by vent).
 var neighbours: Array[Zone] = []
 ## Players currently inside.
@@ -85,6 +89,7 @@ func _on_body_entered(body: Node3D) -> void:
 	var alien := body as Alien
 	if alien:
 		aliens_inside.append(alien)
+		alien.enter_zone(self)
 
 
 func _on_body_exited(body: Node3D) -> void:
@@ -95,3 +100,4 @@ func _on_body_exited(body: Node3D) -> void:
 	var alien := body as Alien
 	if alien:
 		aliens_inside.erase(alien)
+		alien.exit_zone(self)

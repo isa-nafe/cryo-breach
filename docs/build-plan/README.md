@@ -295,16 +295,16 @@ its *Owner checks* in Godot.
 
 **Phase 3: co-op networking** (`phase-3-networking.md`)
 
-- [ ] M3.1 Net autoload, main menu, lobby, host and join
-- [ ] M3.2 Player spawning and movement sync
-- [ ] M3.3 Player actions over RPC, private state to the owner
-- [ ] M3.4 Aliens, doors, pickups and stations synced
-- [ ] M3.5 Match flow over the network, death and spectating, disconnects
+- [x] M3.1 Net autoload, main menu, lobby, host and join
+- [x] M3.2 Player spawning and movement sync
+- [x] M3.3 Player actions over RPC, private state to the owner
+- [x] M3.4 Aliens, doors, pickups and stations synced
+- [x] M3.5 Match flow over the network, death and spectating, disconnects
 - [ ] Gate 3: 2-4 players finish a match on a LAN without desync
 
 **Phase 4: tension systems** (`phase-4-tension.md`)
 
-- [ ] M4.1 Alien pool, vents, noise director
+- [x] M4.1 Alien pool, vents, noise director
 - [ ] M4.2 Larva, Adult, Breeder, Queen
 - [ ] M4.3 Fire, hull breach, malfunction, power outage, integrity, event director
 - [ ] M4.4 Engines, navigation console, breakers, Security terminals

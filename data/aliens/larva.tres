@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="AlienData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/alien_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"larva"
+display_name = "Larva"
+max_health = 10.0
+move_speed = 5.0
+eye_height = 0.3
+sight_range = 8.0
+sight_cone_degrees = 180.0
+hearing_range = 0.0
+charge_speed = 0.0
+charge_range = 0.0
+attack_range = 1.0
+attack_interval = 3.0
+light_wounds_per_hit = 0
+serious_wounds_per_hit = 0
+contamination_per_hit = 2
+knockdown_seconds = 0.0
+latch_seconds = 3.0
+lock_break_seconds = -1.0
+weld_break_seconds = -1.0
+flee_health_fraction = 0.0
+flee_chance = 0.0
+drops_sample = false
+stun_immune = false

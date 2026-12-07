@@ -36,7 +36,8 @@ func show_result(
 		_title.text = TITLES.get(reason, "Match over")
 	var lines := PackedStringArray(["Time  %s" % clock_text, "Aliens killed  %d" % kills, ""])
 	for entry: Dictionary in results:
-		lines.append("%s  %s" % [entry["name"], FATE_NAMES.get(int(entry["fate"]), "?")])
+		var fate_text: String = FATE_NAMES.get(int(entry["fate"]), "?")
+		lines.append("%s  %s  (%d kills)" % [entry["name"], fate_text, int(entry["kills"])])
 	_details.text = "\n".join(lines)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true

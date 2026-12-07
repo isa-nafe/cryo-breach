@@ -44,13 +44,43 @@ func _process(_delta: float) -> void:
 		"Zone   %s" % zone_text,
 		"Lamp   %s" % lamp_text,
 		"Scene  %s" % str(get_tree().current_scene.get(&"status")),
+	])
+	lines.append_array(_get_director_lines())
+	lines.append_array(PackedStringArray([
 		"",
 		"Left mouse FIRE | Shift+W sprint (1 noise per 3 s) | WASD move | Ctrl or C crouch | Space jump",
 		"F4 top-down ship view | F8 lock the door you look at",
 		"F5 light wound | F6 serious wound | F7 heal light",
+		"F9 +5 noise here | F10 force an encounter here (host only)",
 		"F lamp | F3 hide this | Esc free the mouse, click to resume",
-	])
+	]))
 	_info.text = "\n".join(lines)
+
+
+func _get_director() -> NoiseDirector:
+	return get_tree().get_first_node_in_group(&"noise_director") as NoiseDirector
+
+
+## Host only: the hidden pool and the encounter cooldowns.
+func _get_director_lines() -> PackedStringArray:
+	var director := _get_director()
+	var lines := PackedStringArray()
+	if director == null:
+		return lines
+	var pool_parts := PackedStringArray()
+	var counts := director.pool.get_counts()
+	for token: StringName in counts:
+		pool_parts.append("%s %d" % [token, counts[token]])
+	lines.append("Pool   %s" % "  ".join(pool_parts))
+	var active := get_tree().get_nodes_in_group(&"aliens").size()
+	var zone_cooldown := 0.0
+	if _player.current_zone != null:
+		zone_cooldown = director.get_zone_cooldown(_player.current_zone)
+	lines.append(
+		"Aliens %d active | ship cooldown %.0f s | this zone %.0f s"
+		% [active, director.get_ship_cooldown(), zone_cooldown]
+	)
+	return lines
 
 
 ## Debug only (remove in Phase 6): test wounds before aliens exist.
@@ -70,6 +100,13 @@ func _debug_keys(event: InputEvent) -> void:
 			_player.wounds.heal_light()
 		KEY_F4:
 			_toggle_overview()
+		KEY_F9:
+			if _player.current_zone != null:
+				_player.current_zone.add_noise(Config.tuning.debug_noise_amount)
+		KEY_F10:
+			var director := _get_director()
+			if director != null and _player.current_zone != null:
+				director.force_encounter(_player.current_zone)
 		KEY_F8:
 			var door := _player.interactor.focused as Door
 			if door:

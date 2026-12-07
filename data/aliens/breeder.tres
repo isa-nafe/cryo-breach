@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="AlienData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/alien_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"breeder"
+display_name = "Breeder"
+max_health = 150.0
+move_speed = 3.5
+eye_height = 1.4
+sight_range = 15.0
+sight_cone_degrees = 140.0
+hearing_range = 15.0
+charge_speed = 0.0
+charge_range = 0.0
+attack_range = 1.8
+attack_interval = 2.5
+light_wounds_per_hit = 0
+serious_wounds_per_hit = 1
+contamination_per_hit = 1
+knockdown_seconds = 2.0
+latch_seconds = 0.0
+lock_break_seconds = 5.0
+weld_break_seconds = 10.0
+flee_health_fraction = 0.3
+flee_chance = 0.5
+drops_sample = true
+stun_immune = false
