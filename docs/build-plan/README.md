@@ -305,7 +305,7 @@ its *Owner checks* in Godot.
 **Phase 4: tension systems** (`phase-4-tension.md`)
 
 - [x] M4.1 Alien pool, vents, noise director
-- [ ] M4.2 Larva, Adult, Breeder, Queen
+- [x] M4.2 Larva, Adult, Breeder, Queen
 - [ ] M4.3 Fire, hull breach, malfunction, power outage, integrity, event director
 - [ ] M4.4 Engines, navigation console, breakers, Security terminals
 - [ ] M4.5 Remaining rooms, room shuffle, personal map

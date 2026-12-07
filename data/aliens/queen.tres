@@ -12,6 +12,7 @@ eye_height = 1.6
 sight_range = 25.0
 sight_cone_degrees = 160.0
 hearing_range = 25.0
+hears_footsteps = true
 charge_speed = 0.0
 charge_range = 0.0
 attack_range = 2.2

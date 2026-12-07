@@ -135,6 +135,36 @@ func let_alien_through(_alien: Alien) -> bool:
 	return true
 
 
+## Host only: an alien broke the lock or weld. The door opens for good.
+func host_break_open() -> void:
+	is_welded = false
+	lock_seconds = 0.0
+	if is_open:
+		state_changed.emit()
+	else:
+		set_open(true)
+
+
+## Host only: a short shake, played while an alien hammers on the door.
+func bang() -> void:
+	_shake()
+	if Net.is_networked():
+		_rpc_bang.rpc()
+
+
+func _shake() -> void:
+	var rest := _slab.position
+	var shake := create_tween()
+	shake.tween_property(_slab, "position:x", rest.x + 0.05, 0.05)
+	shake.tween_property(_slab, "position:x", rest.x - 0.05, 0.05)
+	shake.tween_property(_slab, "position:x", rest.x, 0.05)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _rpc_bang() -> void:
+	_shake()
+
+
 func _on_interact(_player: PlayerCharacter) -> void:
 	set_open(not is_open)
 

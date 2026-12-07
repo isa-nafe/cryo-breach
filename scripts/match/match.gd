@@ -179,6 +179,7 @@ func spawn_alien(alien_id: StringName, at: Vector3) -> Alien:
 	if alien != null:
 		alien.died.connect(_on_alien_died)
 		alien.fled.connect(_on_alien_fled)
+		alien.contamination_dealt.connect(give_contamination)
 	return alien
 
 
@@ -247,6 +248,12 @@ func _on_alien_died(_alien: Alien, killer: Node) -> void:
 	var player := killer as PlayerCharacter
 	if player != null:
 		kills_by_peer[player.peer_id] = int(kills_by_peer.get(player.peer_id, 0)) + 1
+
+
+## Host only: an alien's attack contaminated a player. Phase 5 (M5.2) turns
+## this into contamination cards; until then the player just sees a message.
+func give_contamination(player: PlayerCharacter, count: int) -> void:
+	player.show_message("Contaminated x%d (cards come in M5.2)" % count)
 
 
 ## An alien escaped into a vent: its token goes back into the pool.

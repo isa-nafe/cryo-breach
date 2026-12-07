@@ -21,6 +21,9 @@ extends Resource
 @export var sight_cone_degrees: float = 120.0
 ## How far it hears loud noise, in metres. 0 = deaf.
 @export var hearing_range: float = 10.0
+## True if it hears a player's footsteps (walking or sprinting, not
+## crouching) within `hearing_range`. The Adult, Breeder and Queen do.
+@export var hears_footsteps: bool = false
 ## Speed when charging toward a noise (Adult). 0 = never charges.
 @export var charge_speed: float = 0.0
 ## A noise this close triggers a charge (Adult).

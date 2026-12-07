@@ -7,6 +7,7 @@ extends CanvasLayer
 
 var _player: PlayerCharacter
 var _overview: OverviewCamera
+var _test_alien_index := 0
 
 @onready var _info: Label = $Info
 
@@ -52,6 +53,7 @@ func _process(_delta: float) -> void:
 		"F4 top-down ship view | F8 lock the door you look at",
 		"F5 light wound | F6 serious wound | F7 heal light",
 		"F9 +5 noise here | F10 force an encounter here (host only)",
+		"F11 spawn the next alien type in front of you (host only)",
 		"F lamp | F3 hide this | Esc free the mouse, click to resume",
 	]))
 	_info.text = "\n".join(lines)
@@ -107,10 +109,26 @@ func _debug_keys(event: InputEvent) -> void:
 			var director := _get_director()
 			if director != null and _player.current_zone != null:
 				director.force_encounter(_player.current_zone)
+		KEY_F11:
+			_spawn_test_alien()
 		KEY_F8:
 			var door := _player.interactor.focused as Door
 			if door:
 				door.lock(Config.tuning.door_lock_seconds)
+
+
+## Debug only: F11 puts the next alien type (Crawler, Larva, Adult, Breeder,
+## Queen, then round again) four metres in front of the player.
+func _spawn_test_alien() -> void:
+	var ids: Array[StringName] = [&"crawler", &"larva", &"adult", &"breeder", &"queen"]
+	var id := ids[_test_alien_index % ids.size()]
+	_test_alien_index += 1
+	var match_node := get_tree().current_scene
+	if not match_node.has_method(&"spawn_alien"):
+		return
+	var ahead := -_player.global_basis.z
+	var at := _player.global_position + ahead * 4.0 + Vector3.UP * 0.2
+	match_node.call(&"spawn_alien", id, at)
 
 
 ## Debug only: a camera high above the ship with the ceilings hidden, so you

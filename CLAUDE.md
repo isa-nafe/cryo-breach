@@ -63,9 +63,11 @@ keep changes small enough to test in one sitting.
   Reconnecting is still deferred (`docs/later.md`).
 - **Phase 4 (tension) is built on the branch `phase-4`**, cut from
   `phase-3` (merge to `main` only when the owner says so). **M4.1 is written
-  but untested:** alien pool, noise director, vents, all five alien types
-  (acting like Crawlers until M4.2), debug keys F9/F10.
-- **Next:** owner tests M4.1 (checks in `docs/build-plan/phase-4-tension.md`),
-  then M4.2 (alien behaviours).
+  but untested:** alien pool, noise director, vents, all five alien types,
+  debug keys F9/F10. **M4.2 is written but untested:** alien behaviours
+  (footsteps, charge, latch, knockdown, fleeing, door breaking, samples),
+  debug key F11.
+- **Next:** owner tests M4.1 and M4.2 (checks in
+  `docs/build-plan/phase-4-tension.md`), then M4.3 (hazards).
   Still open from before: M2.7/M2.8 checks (`docs/phase-1-2-checklist.md`),
   Gate 2 and Gate 3.

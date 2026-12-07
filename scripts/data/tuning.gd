@@ -245,5 +245,17 @@ extends Resource
 @export var pool_adult: PackedInt32Array = PackedInt32Array(3, 3, 4, 4)
 @export var pool_breeder: PackedInt32Array = PackedInt32Array(1, 1, 2, 2)
 @export var pool_queen: PackedInt32Array = PackedInt32Array(1, 1, 1, 1)
+## A player must move at least this fast (metres per second) to be heard
+## walking. Crouching is slower, so crouching is silent.
+@export var footstep_min_speed: float = 2.5
+## How far a walking player is heard (sprinting is heard up to the alien's
+## full hearing range).
+@export var footstep_walk_range: float = 6.0
+## A latched Larva sits this far in front of the player's eyes.
+@export var latch_forward_offset: float = 0.4
+## ...and this far below them.
+@export var latch_down_offset: float = 0.15
+## Seconds between the bangs of an alien breaking a door.
+@export var door_bang_interval: float = 1.0
 ## Debug key F9: noise added to your zone.
 @export var debug_noise_amount: float = 5.0

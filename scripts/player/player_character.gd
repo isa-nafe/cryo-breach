@@ -34,11 +34,16 @@ var is_dead := false
 var fate: Fate = Fate.AWAKE
 ## The escape pod this character is sitting in, or null.
 var seated_pod: EscapePod = null
+## How fast the character moves over the floor, in metres per second. The
+## host works it out from the position, so aliens can hear footsteps.
+var flat_speed := 0.0
 
 var _tuning: Tuning
 var _capsule: CapsuleShape3D
 var _zones: Array[Zone] = []
 var _sprint_noise_timer := 0.0
+var _last_position := Vector3.ZERO
+var _knocked_down_left := 0.0
 var _state_requested := false
 
 @onready var head: Node3D = $Head
@@ -107,6 +112,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		_remote_step(delta)
 	if multiplayer.is_server():
+		var moved := global_position - _last_position
+		moved.y = 0.0
+		flat_speed = moved.length() / maxf(delta, 0.0001)
+		_last_position = global_position
 		# The host makes the noise for every character, using the synced
 		# is_sprinting flag for the ones it does not control.
 		_update_noise(delta)
@@ -125,6 +134,15 @@ func _local_step(delta: float) -> void:
 			lamp.visible = not lamp.visible
 		input.clear_one_shots()
 		return
+	if _knocked_down_left > 0.0:
+		# Knocked down: the keys do nothing until the player gets up.
+		_knocked_down_left -= delta
+		input.move = Vector2.ZERO
+		input.sprint = false
+		input.jump = false
+		input.fire = false
+		input.fire_off = false
+		input.interact_held = false
 	if not is_dead:
 		_update_crouch(input.crouch, delta)
 	_update_movement(input, delta)
@@ -195,6 +213,16 @@ func host_escape() -> void:
 	_apply_escaped()
 	if Net.is_networked():
 		_rpc_escaped.rpc()
+
+
+## Host only: knocks the player down for a few seconds (Breeder). The keys
+## of the owner's machine are ignored meanwhile.
+func knock_down(seconds: float) -> void:
+	if is_local():
+		_knocked_down_left = maxf(_knocked_down_left, seconds)
+	elif Net.is_networked() and _owner_connected():
+		_rpc_knock_down.rpc_id(peer_id, seconds)
+	show_message("Knocked down!")
 
 
 ## Shows a short message on this player's HUD. The host's call reaches the
@@ -321,6 +349,11 @@ func _rpc_place(at: Vector3, pod_path: NodePath) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _rpc_message(text: String) -> void:
 	message_shown.emit(text)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_knock_down(seconds: float) -> void:
+	_knocked_down_left = maxf(_knocked_down_left, seconds)
 
 
 @rpc("authority", "call_remote", "reliable")

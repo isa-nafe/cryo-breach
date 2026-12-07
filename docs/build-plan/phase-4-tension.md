@@ -280,6 +280,27 @@ encounter here.
   here, F10 forces an encounter here.
 - Fire (`Zone.is_on_fire`) exists but nothing sets it until M4.3.
 
+### What was built (M4.2)
+
+- `Alien` is split: `AlienSenses` (sight, and footsteps for types with
+  `hears_footsteps`: Adult, Breeder, Queen) and `AlienDoors` (open, break
+  locks and welds, or be stopped). Decision D16: walking is heard within
+  `footstep_walk_range` (6 m), sprinting up to the type's hearing range;
+  crouching and standing still are silent. `PlayerCharacter.flat_speed`
+  (worked out by the host) tells the sense whether someone is walking.
+- A blind alien chases the position it last heard and hits whoever is in
+  reach on arrival. The Adult charges at `charge_speed` within `charge_range`.
+- Larva latches onto the player's face for `latch_seconds` (the player body
+  ignores it meanwhile), then gives contamination and flees. Killing it first
+  prevents the cards.
+- Attacks that wound call `match.give_contamination`, a placeholder until
+  M5.2 (it only shows a message). Breeder hits call `player.knock_down`.
+- Below `flee_health_fraction` an alien rolls `flee_chance` once to flee.
+- Breeder and Queen break locked and welded doors (`Door.bang()` shakes it for
+  everyone, then `host_break_open()`); `Alien.stun()` exists for the stun baton.
+- Adult, Breeder and Queen drop an `alien_sample` item (no use yet) when killed.
+- Debug: F11 spawns the next alien type 4 m in front of you.
+
 ### Owner checks
 
 - Nothing appears before 1:30 however loud you are.
