@@ -72,6 +72,7 @@ func build(assignment: Dictionary) -> void:
 		if assignment.has(link.a) and assignment.has(link.b):
 			_build_link(link, number)
 	_link_neighbours()
+	_assign_zones()
 
 
 ## Slot id -> the walls of that room that have a doorway.
@@ -115,10 +116,12 @@ func _build_room(slot: Dictionary, type: RoomType, door_walls: Array) -> void:
 	zone.vent = _add_vent(room, "Vent_%s" % slot.id, Vector3(vent_at.x, 0.0, vent_at.y))
 	var light_at := Vector3(0.0, layout.room_height - 0.4, 0.0)
 	var light_range := RoomGeometry.get_radius(polygon) * 1.6
-	_add_light(room, light_at, light_range, type.light_color)
+	zone.add_light(_add_light(room, light_at, light_range, type.light_color))
+	_add_hazard_points(room, zone, vent_at)
 	if type.furnishing:
 		var furnishing := type.furnishing.instantiate() as Node3D
 		room.add_child(furnishing)
+		_mark_hazard_affected(furnishing, zone)
 		furnishings[slot.id] = furnishing
 		_warn_if_outside(furnishing, polygon)
 
@@ -175,6 +178,7 @@ func _build_link(link: Dictionary, number: int) -> void:
 	link_node.add_to_group(NAV_GROUP)
 	add_child(link_node)
 	var zone := Zone.new()
+	zone.name = "Zone_%s_%s" % [link.a, link.b]
 	zone.collision_layer = 0
 	zone.collision_mask = Layers.PLAYERS | Layers.ALIENS
 	add_child(zone)
@@ -254,7 +258,10 @@ func _build_link(link: Dictionary, number: int) -> void:
 	var vent_at := Vector3(-LINK_SPOT_SIDEWAYS, 0.0, longest_length * (1.0 - LINK_SPOT_ALONG))
 	zone.vent = _add_vent(long_piece, "Vent_%s" % link_node.name, vent_at)
 	var light_at := Vector3(0.0, height - 0.3, longest_length * 0.5)
-	_add_light(long_piece, light_at, maxf(longest_length * 1.5, 4.0), Color(0.6, 0.7, 0.85))
+	var link_light := _add_light(
+		long_piece, light_at, maxf(longest_length * 1.5, 4.0), Color(0.6, 0.7, 0.85)
+	)
+	zone.add_light(link_light)
 
 
 ## The points a corridor passes through: the door of its first room, the
@@ -310,6 +317,7 @@ func _add_slab(
 ## The zone of a room: a prism over its shape.
 func _add_room_zone(room: Node3D, polygon: PackedVector2Array) -> Zone:
 	var zone := Zone.new()
+	zone.name = "Zone"
 	zone.collision_layer = 0
 	zone.collision_mask = Layers.PLAYERS | Layers.ALIENS
 	var shape := ConvexPolygonShape3D.new()
@@ -346,13 +354,55 @@ func _box(
 	return body
 
 
-func _add_light(parent: Node3D, at: Vector3, light_range: float, color: Color) -> void:
+func _add_light(parent: Node3D, at: Vector3, light_range: float, color: Color) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.position = at
 	light.omni_range = light_range
 	light.light_color = color
 	light.light_energy = layout.light_energy
 	parent.add_child(light)
+	return light
+
+
+## Corridor doors know their zone, for the power-outage "force the door" rule.
+func _assign_zones() -> void:
+	for corridor: Zone in corridor_zones:
+		if corridor.door != null:
+			corridor.door.zone = corridor
+
+
+## Stations stop working in a malfunctioning room (Escape pods also keep
+## working without power).
+func _mark_hazard_affected(node: Node, zone: Zone) -> void:
+	var interactable := node as Interactable
+	if interactable != null:
+		interactable.zone = zone
+		interactable.hazard_affected = true
+		interactable.needs_power = not interactable is EscapePod
+	for child: Node in node.get_children():
+		_mark_hazard_affected(child, zone)
+
+
+## The flames, the hole in the hull and the repair panel of a room. They
+## stay invisible until the room needs them.
+func _add_hazard_points(room: Node3D, zone: Zone, vent_at: Vector2) -> void:
+	var corner := Vector3(vent_at.x, 0.0, vent_at.y)
+	var toward := -corner.normalized()
+	var sideways := Vector3(-toward.z, 0.0, toward.x)
+	var fire := FireSpot.new()
+	fire.name = "FireSpot"
+	fire.zone = zone
+	room.add_child(fire)
+	var breach := BreachPoint.new()
+	breach.name = "BreachPoint"
+	breach.zone = zone
+	breach.position = corner + toward * 1.6
+	room.add_child(breach)
+	var panel := RepairPanel.new()
+	panel.name = "RepairPanel"
+	panel.zone = zone
+	panel.position = corner + toward * 1.6 + sideways * 1.2
+	room.add_child(panel)
 
 
 ## Rooms neighbour the corridors that touch them, and the other way round.

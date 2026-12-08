@@ -7,6 +7,7 @@ extends CanvasLayer
 @export var player_path: NodePath
 
 var _player: PlayerCharacter
+var _air := Label.new()
 
 @onready var _prompt: Label = $Prompt
 @onready var _hold_bar: ProgressBar = $HoldBar
@@ -23,6 +24,10 @@ var _player: PlayerCharacter
 func _ready() -> void:
 	_banner.text = ""
 	_message.text = ""
+	_air.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_air.position.y -= 140.0
+	_air.add_theme_color_override(&"font_color", Color(0.5, 0.8, 0.95))
+	add_child(_air)
 	_death_screen.visible = false
 	_hit_marker.visible = false
 	_player = get_node_or_null(player_path) as PlayerCharacter
@@ -40,6 +45,19 @@ func _process(_delta: float) -> void:
 	_clock.text = GameState.get_clock_text()
 	_update_prompt()
 	_update_items()
+	_update_air()
+
+
+## In a breached room: how much air the O2 mask has left.
+func _update_air() -> void:
+	_air.text = ""
+	if _player == null or _player.current_zone == null or not _player.current_zone.is_breached:
+		return
+	var seconds := 0
+	for stack: ItemStack in _player.inventory.get_all_stacks():
+		if stack.data.id == &"o2_mask":
+			seconds += stack.charges
+	_air.text = "NO AIR: mask %d s left" % seconds if seconds > 0 else "NO AIR! Find an O2 mask"
 
 
 ## Shows what the player is looking at and how long they have held E.

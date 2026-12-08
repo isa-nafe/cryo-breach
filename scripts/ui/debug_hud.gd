@@ -82,6 +82,10 @@ func _get_director_lines() -> PackedStringArray:
 		"Aliens %d active | ship cooldown %.0f s | this zone %.0f s"
 		% [active, director.get_ship_cooldown(), zone_cooldown]
 	)
+	lines.append(
+		"Ship integrity %.1f | shift+F5 fire, F6 breach, F7 malfunction, F8 outage, F9 power"
+		% GameState.ship_state.integrity
+	)
 	return lines
 
 
@@ -92,6 +96,9 @@ func _debug_keys(event: InputEvent) -> void:
 		return
 	# The wound and door keys change the game, so only the host may use them.
 	if not multiplayer.is_server() and key.physical_keycode != KEY_F4:
+		return
+	if key.shift_pressed:
+		_hazard_keys(key.physical_keycode)
 		return
 	match key.physical_keycode:
 		KEY_F5:
@@ -115,6 +122,27 @@ func _debug_keys(event: InputEvent) -> void:
 			var door := _player.interactor.focused as Door
 			if door:
 				door.lock(Config.tuning.door_lock_seconds)
+
+
+## Debug only: Shift+F5 fire, Shift+F6 breach, Shift+F7 malfunction and
+## Shift+F8 power outage in the player's room (the outage in its section);
+## Shift+F9 restores the section's power.
+func _hazard_keys(code: Key) -> void:
+	var hazards := get_tree().get_first_node_in_group(&"hazard_system") as HazardSystem
+	var zone := _player.current_zone
+	if hazards == null or zone == null:
+		return
+	match code:
+		KEY_F5:
+			hazards.start_fire(zone, _player.peer_id)
+		KEY_F6:
+			hazards.start_breach(zone)
+		KEY_F7:
+			hazards.start_malfunction(zone)
+		KEY_F8:
+			hazards.start_outage(zone.power_section)
+		KEY_F9:
+			hazards.set_section_power(zone.power_section, true)
 
 
 ## Debug only: F11 puts the next alien type (Crawler, Larva, Adult, Breeder,

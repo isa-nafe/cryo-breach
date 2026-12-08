@@ -70,6 +70,13 @@ func _physics_process(delta: float) -> void:
 		state_changed.emit()
 
 
+## Without power the door must be forced: a longer, noisier hold.
+func get_hold_seconds(_player: PlayerCharacter) -> float:
+	if zone != null and not zone.is_powered:
+		return Config.tuning.door_force_seconds
+	return hold_seconds
+
+
 func is_locked() -> bool:
 	return lock_seconds > 0.0
 
@@ -165,7 +172,9 @@ func _rpc_bang() -> void:
 	_shake()
 
 
-func _on_interact(_player: PlayerCharacter) -> void:
+func _on_interact(player: PlayerCharacter) -> void:
+	if zone != null and not zone.is_powered:
+		player.emit_noise(Config.tuning.door_force_noise)
 	set_open(not is_open)
 
 

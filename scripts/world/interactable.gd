@@ -20,12 +20,29 @@ signal item_used(player: PlayerCharacter, item: ItemData)
 
 ## When false the interactable cannot be used and shows no prompt.
 var enabled := true
+## The zone this belongs to (set by the ship builder), or null.
+var zone: Zone = null
+## True for stations: a malfunction in the zone stops them.
+var hazard_affected := false
+## True for terminals: a power outage in the zone's section stops them too.
+var needs_power := true
 
 
 func _ready() -> void:
 	collision_layer = Layers.INTERACTABLES
 	collision_mask = 0
 	monitoring = false
+
+
+## Why a hazard stops this right now ("Not working", "No power"), or "".
+func get_hazard_text() -> String:
+	if zone == null or not hazard_affected:
+		return ""
+	if zone.is_malfunctioning:
+		return "Not working"
+	if needs_power and not zone.is_powered:
+		return "No power"
+	return ""
 
 
 ## Prompt for this player right now. Override for changing prompts.
@@ -114,6 +131,8 @@ func _rpc_interact() -> void:
 ## Host only: checks the request and applies it.
 func _host_interact(player: PlayerCharacter) -> void:
 	if not player.is_awake() or not can_interact(player) or not _is_in_reach(player):
+		return
+	if not get_hazard_text().is_empty():
 		return
 	if noise > 0.0:
 		player.emit_noise(noise)

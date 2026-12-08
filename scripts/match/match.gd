@@ -31,6 +31,8 @@ var status: String = "Match running"
 var _client_overview: OverviewCamera
 var _spectator: Spectator = null
 var _director: NoiseDirector
+var _hazards: HazardSystem
+var _events: EventDirector
 var _client_label: Label
 
 @onready var _players: Node3D = $Players
@@ -101,6 +103,11 @@ func _host_start() -> void:
 	_director = NoiseDirector.new()
 	_director.setup(Net.players.size(), spawn_alien_at_vent)
 	add_child(_director)
+	_hazards = HazardSystem.new()
+	add_child(_hazards)
+	_events = EventDirector.new()
+	add_child(_events)
+	_events.event_rolled.connect(_hazards.apply_event)
 	GameState.start_match()
 	if Net.is_networked():
 		_rpc_start_match.rpc()

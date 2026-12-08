@@ -212,6 +212,53 @@ extends Resource
 ## Distance of the "Watching ..." text from the top of the screen, in pixels.
 @export var spectator_label_offset: float = 60.0
 
+@export_group("Hazards")
+## Seconds into the match before the first random ship event.
+@export var first_event_time: float = 300.0
+## Seconds between random events (a value between these two).
+@export var event_interval_min: float = 180.0
+@export var event_interval_max: float = 300.0
+## Chances of each kind of event (a breach is whatever is left).
+@export var event_fire_chance: float = 0.3
+@export var event_malfunction_chance: float = 0.3
+@export var event_outage_chance: float = 0.2
+## Seconds between the light wounds of standing in a fire.
+@export var fire_wound_interval: float = 4.0
+## Health an alien in a fire loses every second.
+@export var fire_alien_damage_per_second: float = 10.0
+## Every this many seconds a fire may spread to a room on the same corridor.
+@export var fire_spread_interval: float = 30.0
+@export var fire_spread_chance: float = 0.3
+## Seconds a fire burns before it dies out and leaves the room malfunctioning.
+@export var fire_burn_seconds: float = 180.0
+## Ship integrity lost per minute for each burning room.
+@export var fire_integrity_per_minute: float = 1.0
+## Seconds to put a fire out with an extinguisher.
+@export var extinguish_seconds: float = 10.0
+## Seconds you can stay in a breached room before the air runs out.
+@export var breach_grace_seconds: float = 10.0
+## Seconds between the light wounds of breathing no air.
+@export var breach_wound_interval: float = 3.0
+## Ship integrity lost per minute for each open breach.
+@export var breach_integrity_per_minute: float = 2.0
+## Seconds to seal a breach with a welder.
+@export var breach_seal_seconds: float = 6.0
+## Seconds to fix a malfunctioning room with a toolkit, and the noise it makes.
+@export var malfunction_repair_seconds: float = 8.0
+@export var repair_noise: float = 2.0
+## Seconds to force a door in a section without power, and the noise it makes.
+@export var door_force_seconds: float = 3.0
+@export var door_force_noise: float = 2.0
+## A burning or breached room adds this much noise every this many seconds.
+@export var alarm_noise_interval: float = 10.0
+@export var alarm_noise_amount: float = 1.0
+## Integrity lost for each explosion (used from M4.6).
+@export var explosion_integrity_cost: float = 1.0
+## Below this integrity the self-destruct arms by itself (M5.4).
+@export var self_destruct_auto_integrity: float = 25.0
+## Integrity at the start of the match.
+@export var ship_start_integrity: float = 100.0
+
 @export_group("Encounters")
 ## Seconds between the noise rolls of every zone with a player in it.
 @export var encounter_roll_interval: float = 30.0

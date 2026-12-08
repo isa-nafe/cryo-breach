@@ -66,8 +66,9 @@ keep changes small enough to test in one sitting.
   but untested:** alien pool, noise director, vents, all five alien types,
   debug keys F9/F10. **M4.2 is written but untested:** alien behaviours
   (footsteps, charge, latch, knockdown, fleeing, door breaking, samples),
-  debug key F11.
+  debug key F11. **M4.3 is written but untested:** fire, breach,
+  malfunction, outage, integrity, event director (Shift+F5-F9 debug).
 - **Next:** owner tests M4.1 and M4.2 (checks in
-  `docs/build-plan/phase-4-tension.md`), then M4.3 (hazards).
+  `docs/build-plan/phase-4-tension.md`), then M4.4 (engines, consoles).
   Still open from before: M2.7/M2.8 checks (`docs/phase-1-2-checklist.md`),
   Gate 2 and Gate 3.

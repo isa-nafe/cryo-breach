@@ -562,6 +562,30 @@ zone or section. The host overlay shows integrity.
 
 ---
 
+### What was built (M4.3)
+
+- Zone state (fire, breach, malfunction, power) lives in `Zone` and is copied
+  to every machine by one RPC per zone (`host_set_state`). Lights dim without
+  power and pulse orange (fire) or red (breach) while the alarm runs.
+- `HazardSystem` (host, group `hazard_system`) ticks fires (wounds, alien
+  damage, spread, burn-out into a malfunction), breaches (doors slam, air,
+  O2 mask), alarm noise and ship integrity; at 0 the match ends "destroyed".
+  Fire spread uses decision D17: another room on the same corridor, if that
+  corridor's door is open (**asked: confirm**).
+- `EventDirector` rolls an event from 5:00 every 3-5 minutes.
+- Every room has a hidden `FireSpot` (extinguisher), `BreachPoint` (welder)
+  and `RepairPanel` (toolkit); they appear only when needed. New items:
+  extinguisher (3 uses), toolkit, O2 mask (charges = seconds of air). The loot
+  table already had them.
+- `Interactable.get_hazard_text()` stops furnishing stations in a
+  malfunctioning room ("Not working") or an unpowered section ("No power";
+  escape pods keep working). Doors in an unpowered section need a 3 s noisy hold.
+- Not done yet: engines and Pod Bay launch ignore malfunctions (M4.4/M5.3),
+  no cryopods exist yet, no alarm sound, kills by fire are not credited
+  (`fire_starter_peer` is stored), self-destruct only prints a line (M5.4).
+- Debug: Shift+F5 fire, F6 breach, F7 malfunction, F8 outage, F9 restore power.
+  The host overlay shows integrity.
+
 ## M4.4 Engines, navigation console, breakers, Security
 
 A shared UI piece first: **`ChoiceMenu`** (`scenes/ui/choice_menu.tscn`),

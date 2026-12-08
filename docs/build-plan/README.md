@@ -306,7 +306,7 @@ its *Owner checks* in Godot.
 
 - [x] M4.1 Alien pool, vents, noise director
 - [x] M4.2 Larva, Adult, Breeder, Queen
-- [ ] M4.3 Fire, hull breach, malfunction, power outage, integrity, event director
+- [x] M4.3 Fire, hull breach, malfunction, power outage, integrity, event director
 - [ ] M4.4 Engines, navigation console, breakers, Security terminals
 - [ ] M4.5 Remaining rooms, room shuffle, personal map
 - [ ] M4.6 Remaining weapons and items, crafting, full loot deck

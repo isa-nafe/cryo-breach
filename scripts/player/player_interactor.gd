@@ -13,6 +13,7 @@ var hold := HoldAction.new()
 func update(player: PlayerCharacter, interact_held: bool, delta: float) -> void:
 	focused = _find_focus(player)
 	var usable := focused != null and focused.can_interact(player)
+	usable = usable and focused.get_hazard_text().is_empty()
 	var target: Variant = focused if usable else null
 	var seconds := focused.get_hold_seconds(player) if usable else 0.0
 	if hold.update(interact_held, target, seconds, delta):
@@ -23,6 +24,8 @@ func update(player: PlayerCharacter, interact_held: bool, delta: float) -> void:
 func get_prompt_text(player: PlayerCharacter) -> String:
 	if focused == null:
 		return ""
+	if not focused.get_hazard_text().is_empty():
+		return focused.get_hazard_text()
 	if not focused.can_interact(player):
 		return focused.get_blocked_prompt(player)
 	var text := focused.get_prompt(player)
